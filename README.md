@@ -86,7 +86,7 @@ Without breaking changes.
 ### Upgrade from 1.* to 2.0
 
 `2.0` version of this package potentially has full compatibility with select2 v.3 and v.4.
-But, I deleted a lot of code regarding select2 v.3. Tests passed for both versions, but with 
+But, I deleted a lot of code regarding select2 v.3. Tests passed for both versions, but with
 some changes.
 
 #### Migration
@@ -111,7 +111,7 @@ Believe me, it's better to run it all in Docker:
 
 * `make composer test`
 
-## License 
+## License
 
 MIT License
 
