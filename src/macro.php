@@ -20,8 +20,12 @@ Browser::macro('select2', function ($field, $value = null, $wait = 2, $suffix = 
     $selector = $field.$suffix;
     $element = $this->element($selector);
 
-    if (!$element && !$element->isDisplayed()) {
-        throw new InvalidArgumentException("Selector [$selector] not found or not displayed.");
+    if (!$element) {
+        throw new InvalidArgumentException("Selector [$selector] not found.");
+    }
+
+    if (!$element->isDisplayed()) {
+        throw new InvalidArgumentException("Selector [$selector] not displayed.");
     }
 
     $highlightedClass    = '.select2-results__option--highlighted';
