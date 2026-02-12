@@ -2,3 +2,9 @@
 node_modules/
 vendor/
 composer.lock
+.phpunit.result.cache
+.env
+.env.local
+.env.*.local
+.DS_Store
+Thumbs.db
