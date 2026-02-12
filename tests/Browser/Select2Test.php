@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Laravel\Dusk\Select2\Tests\Browser;
 
+use InvalidArgumentException;
 use Laravel\Dusk\Browser;
 use Laravel\Dusk\Select2\Tests\DuskTestCase;
 
@@ -44,6 +45,30 @@ class Select2Test extends DuskTestCase
                 ->select2('.js-data-example-ajax', 'laravel')
                 ->waitForText('laravel')
             ;
+        });
+    }
+
+    public function testSelect2ThrowsWhenSelectorMissing()
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Selector [.does-not-exist + .select2] not found.');
+
+        $this->browse(function (Browser $browser) {
+            $browser
+                ->visit('/')
+                ->select2('.does-not-exist', 'Calif');
+        });
+    }
+
+    public function testSelect2ThrowsWhenSelectorNotDisplayed()
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Selector [.js-example-hidden + .select2] not displayed.');
+
+        $this->browse(function (Browser $browser) {
+            $browser
+                ->visit('/')
+                ->select2('.js-example-hidden', 'Alab');
         });
     }
 }
