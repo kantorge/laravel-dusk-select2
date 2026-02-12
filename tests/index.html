@@ -8,6 +8,10 @@
     select {
       width: 400px;
     }
+
+    .js-example-hidden + .select2 {
+      display: none;
+    }
   </style>
 </head>
 <body>
@@ -43,6 +47,12 @@
 <select class="js-data-example-ajax">
 </select>
 
+<h3>Hidden select2</h3>
+<select class="js-example-hidden">
+  <option value="AL">Alabama</option>
+  <option value="WY">Wyoming</option>
+</select>
+
 <script src="//cdnjs.cloudflare.com/ajax/libs/jquery/3.2.1/jquery.min.js"></script>
 <script src="//cdnjs.cloudflare.com/ajax/libs/select2/4.0.3/js/select2.js"></script>
 <script type="text/javascript">
@@ -52,6 +62,7 @@
     $(".js-example-basic-hide-search").select2({
       minimumResultsForSearch: Infinity
     });
+    $(".js-example-hidden").select2();
 
     function formatRepo (repo) {
       if (repo.loading) return repo.text;
