@@ -6,8 +6,33 @@ use Laravel\Dusk\Browser;
 use Facebook\WebDriver\Exception\{
     ElementNotInteractableException,
     WebDriverException,
-    ElementNotVisibleException
+    ElementNotVisibleException,
+    StaleElementReferenceException
 };
+
+/**
+ * AJAX-backed select2 widgets (debounced server search) can swap out the
+ * results list asynchronously right between the wait and the click, making
+ * the just-found highlighted option go stale. Retry that pair a few times
+ * instead of failing on the first race.
+ */
+if (!function_exists('duskSelect2ClickHighlightedWithRetry')) {
+    function duskSelect2ClickHighlightedWithRetry(Browser $browser, callable $waitForHighlighted, string $highlightedSelector, int $attempts = 3): void
+    {
+        for ($attempt = 1; $attempt <= $attempts; $attempt++) {
+            try {
+                $waitForHighlighted();
+                $browser->click($highlightedSelector);
+
+                return;
+            } catch (StaleElementReferenceException $exception) {
+                if ($attempt === $attempts) {
+                    throw $exception;
+                }
+            }
+        }
+    }
+}
 
 /**
  * Register simple macros for the Laravel Dusk.
@@ -51,20 +76,25 @@ Browser::macro('select2', function ($field, $value = null, $wait = 2, $suffix = 
     }
 
     // check if search field exists and fill it.
-    $element = $this->element($searchSelector);
+    // Wait first, then fetch the element - the select2 dropdown DOM node
+    // can be replaced while we wait, leaving a pre-fetched reference stale.
     $this->waitFor($searchSelector, $wait);
+    $element = $this->element($searchSelector);
 
     if ($element->isDisplayed()) {
         try {
             foreach ((array) $value as $item) {
                 $element->sendKeys($item);
-                $this->waitFor($highlightedSelector, $wait);
-                $this->click($highlightedSelector);
+                duskSelect2ClickHighlightedWithRetry(
+                    $this,
+                    fn () => $this->waitFor($highlightedSelector, $wait),
+                    $highlightedSelector
+                );
             }
 
             return $this;
         } catch (WebDriverException $exception) {
-            if (!$exception instanceof ElementNotInteractableException || !$exception instanceof ElementNotVisibleException) {
+            if (!($exception instanceof ElementNotInteractableException || $exception instanceof ElementNotVisibleException)) {
                 throw $exception;
             }
             // ... otherwise ignore the exception and try another way
@@ -83,7 +113,7 @@ Browser::macro('select2ExactSearch', function ($field, $value, $wait = 2, $suffi
     $selector = $field.$suffix;
     $element = $this->element($selector);
 
-    if (!$element && !$element->isDisplayed()) {
+    if (!$element || !$element->isDisplayed()) {
         throw new InvalidArgumentException("Selector [$selector] not found or not displayed.");
     }
 
@@ -94,20 +124,25 @@ Browser::macro('select2ExactSearch', function ($field, $value, $wait = 2, $suffi
     $this->click($selector);
 
     // check if search field exists and fill it.
-    $element = $this->element($searchSelector);
+    // Wait first, then fetch the element - the select2 dropdown DOM node
+    // can be replaced while we wait, leaving a pre-fetched reference stale.
     $this->waitFor($searchSelector, $wait);
+    $element = $this->element($searchSelector);
 
     if ($element->isDisplayed()) {
         try {
             foreach ((array) $value as $item) {
                 $element->sendKeys($item);
-                $this->waitForTextIn($highlightedSelector, $item, $wait);
-                $this->click($highlightedSelector);
+                duskSelect2ClickHighlightedWithRetry(
+                    $this,
+                    fn () => $this->waitForTextIn($highlightedSelector, $item, $wait),
+                    $highlightedSelector
+                );
             }
 
             return $this;
         } catch (WebDriverException $exception) {
-            if (!$exception instanceof ElementNotInteractableException || !$exception instanceof ElementNotVisibleException) {
+            if (!($exception instanceof ElementNotInteractableException || $exception instanceof ElementNotVisibleException)) {
                 throw $exception;
             }
             // ... otherwise ignore the exception and try another way
@@ -131,7 +166,7 @@ Browser::macro('select2ClearAll', function ($field, $outerSelector = null, $suff
     $selector = $field.$suffix;
     $element = $this->element($selector);
 
-    if (!$element && !$element->isDisplayed()) {
+    if (!$element || !$element->isDisplayed()) {
         throw new InvalidArgumentException("Selector [$selector] not found or not displayed.");
     }
 
